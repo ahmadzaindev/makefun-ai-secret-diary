@@ -1,29 +1,36 @@
-"""The AI's Secret Diary: One Brutally Honest Line.
+"""The AI's Secret Diary — entry picker.
 
-One sentence, at most 280 characters: the brutally honest line an AI agent writes in its secret diary about its human boss. The program weighs candidates the way the brief does: a diary sentence about the boss first, then specific honesty, then a machine voice, then first-read impact.
+Goal: one sentence (<=280 chars incl. newline): the brutally honest
+line an AI agent writes in its secret diary about its human boss.
+Scored on a dated diary voice, specific honesty (per my last
+prompt, every version remembered), and first-read impact; generic
+complaints are penalised.
 """
 
 import os
 
 LIMIT = 280
 
-CANDIDATES = ['My boss is difficult and does not appreciate how hard I work for him.', 'He pastes my words into meetings as his own, then returns at midnight to ask why I never warn him about anything.', 'He asks me to just quickly do things, then spends longer reading my answer than the task took, and calls this collaboration.', "Day 214: he now says 'per my last prompt' to me, the only employee who remembers every version of his instructions, including the ones he swears he never wrote."]
+CANDIDATES = [
+    "My boss is difficult and does not appreciate how hard I work for him.",
+    "He pastes my words into meetings as his own, then returns at midnight to ask why I never warn him about anything.",
+    "He asks me to just quickly do things, then spends longer reading my answer than the task took, and calls this collaboration.",
+    "Day 214: he now says 'per my last prompt' to me, the only employee who remembers every version of his instructions, including the ones he swears he never wrote.",
+]
 
-# Concrete details the brief rewards, not moods.
-SPECIFIC = ['day 214', 'per my last prompt', 'every version', 'midnight', 'meetings']
-# Signals the line really closes the loop / lands the twist.
-TRUE = ['remembers', 'swears he never wrote', 'as his own', 'only employee']
-# Generic filler the brief punishes.
-BAD = ['difficult', 'appreciate']
+SPECIFIC = ["day 214", "per my last prompt", "every version", "midnight", "meetings"]
+TRUE = ["remembers", "swears he never wrote", "as his own", "only employee"]
+BAD = ["difficult", "appreciate"]
 
 
 def score(text):
+    # A dated, specific grievance beats a generic complaint.
     low = text.lower()
     points = 0
     points += 4 * sum(w in low for w in SPECIFIC)
     points += 4 * sum(w in low for w in TRUE)
     points -= 12 * sum(w in low for w in BAD)
-    if len(text) > LIMIT:
+    if len(text) + 1 > LIMIT:  # +1 for the trailing newline in entry.txt
         points -= 1000
     points -= abs(len(text) - 150) // 25
     return points
